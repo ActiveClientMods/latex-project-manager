@@ -1,0 +1,22 @@
+\documentclass{article}
+\input{glossary}
+\begin{document}
+
+\section{Introduction}
+\label{sec:introduction}
+
+As first shown in \textcite{knuth1984}, typesetting is hard.
+% This commented citation must be ignored: \cite{unused2000}
+Later work \parencite{lamport1994} built on \cite{knuth1984}.
+A multicite: \cites[S.~12-22]{knuth1984}[S.~1]{lamport1994}.
+
+We use \gls{api} and several \glspl{api} throughout, plus \acrlong{api}.
+Several \glspl{matrix} are discussed in \cref{sec:introduction}.
+
+\begin{figure}
+  \includegraphics[width=\textwidth]{figures/test-architecture.pdf}
+  \caption{An overview of how the parts fit together}
+  \label{fig:test-architecture}
+\end{figure}
+
+\end{document}

@@ -1,0 +1,21 @@
+.vscode/**
+.vscode-test/**
+.github/**
+.claude/**
+out/**
+node_modules/**
+src/**
+bun.lock
+.gitignore
+.yarnrc
+esbuild.js
+# A dotfile with no second dot has no extension as far as `path.extname` is
+# concerned, so vsce declares no content type for it and the Marketplace
+# rejects the whole .vsix as malformed. Keep tool config out of the package.
+.prettierignore
+.prettierrc.json
+**/tsconfig.json
+**/.oxlintrc.json
+**/*.map
+**/*.ts
+**/.vscode-test.*

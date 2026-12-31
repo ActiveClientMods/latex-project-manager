@@ -1,0 +1,12 @@
+<!-- Activity-bar icon: a document outline — bullets and bars at two indent
+     levels — matching the extension's mark. Monochrome via currentColor so VS
+     Code can tint it for the active/inactive rail states. -->
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+  <circle cx="4.5" cy="5.5" r="1.6"/>
+  <rect x="8.2" y="4.4" width="11.8" height="2.2" rx="1.1"/>
+  <circle cx="7.7" cy="10.4" r="1.6"/>
+  <rect x="11.4" y="9.3" width="8.6" height="2.2" rx="1.1"/>
+  <circle cx="7.7" cy="15.3" r="1.6"/>
+  <rect x="11.4" y="14.2" width="8.6" height="2.2" rx="1.1"/>
+  <rect x="3.4" y="19.1" width="9" height="2.4" rx="1.2"/>
+</svg>

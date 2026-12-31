@@ -1,0 +1,587 @@
+{
+  "name": "latex-project-manager",
+  "displayName": "LaTeX Project Manager",
+  "description": "Citation statistics, glossary usage tracking, and automatic label generation with workspace-wide reference syncing for LaTeX. Fully offline.",
+  "license": "MIT",
+  "version": "2.3.0",
+  "publisher": "ActiveClientMods",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ActiveClientMods/latex-project-manager.git"
+  },
+  "engines": {
+    "vscode": "^1.125.0"
+  },
+  "categories": [
+    "Other",
+    "Linters"
+  ],
+  "keywords": [
+    "latex",
+    "bibtex",
+    "glossaries",
+    "acronyms",
+    "labels"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/*.bib",
+    "workspaceContains:**/*.tex"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "latexProject",
+          "title": "LaTeX Project",
+          "icon": "media/latex.svg"
+        }
+      ]
+    },
+    "views": {
+      "latexProject": [
+        {
+          "id": "latexProject.citations",
+          "type": "webview",
+          "name": "Citations",
+          "icon": "media/citation.svg",
+          "contextualTitle": "LaTeX Citations"
+        },
+        {
+          "id": "latexProject.glossary",
+          "type": "webview",
+          "name": "Glossary",
+          "icon": "media/glossary.svg",
+          "contextualTitle": "LaTeX Glossary"
+        },
+        {
+          "id": "latexProject.labels",
+          "type": "webview",
+          "name": "Labels",
+          "icon": "media/label.svg",
+          "contextualTitle": "LaTeX Labels"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "latexProject.citations",
+        "contents": "No BibTeX entries found yet.\nOpen a workspace containing .bib and .tex files to see your citation usage here."
+      },
+      {
+        "view": "latexProject.glossary",
+        "contents": "No glossary entries found yet.\nDeclare entries with \\newacronym or \\newglossaryentry to see their usage here."
+      }
+    ],
+    "commands": [
+      {
+        "command": "latex-project-manager.refresh",
+        "title": "Refresh LaTeX Project Index",
+        "category": "LaTeX Project",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "latex-project-manager.goToUsage",
+        "title": "Go to Usage",
+        "category": "LaTeX Project",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "latex-project-manager.goToBibDefinition",
+        "title": "Go to Bib Definition",
+        "category": "LaTeX Project",
+        "icon": "$(book)"
+      },
+      {
+        "command": "latex-project-manager.copyCitationKey",
+        "title": "Copy Citation Key",
+        "category": "LaTeX Project",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "latex-project-manager.goToGlossaryDefinition",
+        "title": "Go to Glossary Definition",
+        "category": "LaTeX Project",
+        "icon": "$(book)"
+      },
+      {
+        "command": "latex-project-manager.copyGlossaryKey",
+        "title": "Copy Glossary Key",
+        "category": "LaTeX Project",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "latex-project-manager.generateLabels",
+        "title": "Generate and Update Labels in This File",
+        "category": "LaTeX Project",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "latex-project-manager.applyLabels",
+        "title": "Review and Apply Label Changes…",
+        "category": "LaTeX Project",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "latex-project-manager.resumeLabelSync",
+        "title": "Resume Automatic Label Sync…",
+        "category": "LaTeX Project"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "latex-project-manager.refresh",
+          "when": "view == latexProject.citations || view == latexProject.glossary",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "latex-project-manager.goToUsage",
+          "when": "false"
+        },
+        {
+          "command": "latex-project-manager.goToBibDefinition",
+          "when": "false"
+        },
+        {
+          "command": "latex-project-manager.copyCitationKey",
+          "when": "false"
+        },
+        {
+          "command": "latex-project-manager.goToGlossaryDefinition",
+          "when": "false"
+        },
+        {
+          "command": "latex-project-manager.copyGlossaryKey",
+          "when": "false"
+        },
+        {
+          "command": "latex-project-manager.generateLabels",
+          "when": "editorLangId == latex"
+        },
+        {
+          "command": "latex-project-manager.applyLabels",
+          "when": "editorLangId == latex"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "latex-project-manager.applyLabels",
+          "when": "editorLangId == latex",
+          "group": "1_modification"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "LaTeX Project Manager",
+      "properties": {
+        "latex-project-manager.debounceDelay": {
+          "type": "number",
+          "default": 250,
+          "minimum": 0,
+          "order": 1,
+          "markdownDescription": "Delay in milliseconds before re-parsing a document after you stop typing. Higher values reduce CPU usage while typing; lower values feel more instant."
+        },
+        "latex-project-manager.scope.include": {
+          "type": "array",
+          "default": [],
+          "order": 10,
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "Files every feature reports on, as globs. **Empty (the default) means every file**, so leaving this alone keeps the extension working with no setup.\n\nA pattern without a `/` matches that name in any directory (`header.tex` matches `content/header.tex`); a pattern ending in `/` matches the whole subtree. `**`, `*`, `?` and `{a,b}` are supported.\n\nUse `#latex-project-manager.scope.exclude#` unless you have a reason to list files positively: an include list fails *closed*, so a new chapter you forget to add silently disappears from every view and stops being checked."
+        },
+        "latex-project-manager.scope.exclude": {
+          "type": "array",
+          "default": [],
+          "order": 11,
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "Files no feature reports on, as globs — applied after `#latex-project-manager.scope.include#`. This is the setting to reach for first:\n\n```json\n[\"header.tex\", \"preamble/**\", \"**/vendor/**\"]\n```\n\nAn excluded file is still **read and indexed**. Its glossary declarations still define entries, its `\\label`s still resolve references, and its `\\ref`s are still rewritten when a label is renamed — otherwise excluding a preamble would report every `\\gls` in the project as undefined. What it loses is its citation counts, its glossary usage counts, its generated labels and its Problems entries.\n\nTo stop a directory being read at all, use VS Code's own `#files.exclude#`."
+        },
+        "latex-project-manager.citations.scope": {
+          "type": "object",
+          "default": {},
+          "order": 12,
+          "additionalProperties": false,
+          "properties": {
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "markdownDescription": "Override the shared scope for **citations** only. Each key is overridden separately, so `{ \"exclude\": [\"appendix/**\"] }` narrows the exclusions while still using the shared `include`. An empty object inherits both."
+        },
+        "latex-project-manager.glossary.scope": {
+          "type": "object",
+          "default": {},
+          "order": 13,
+          "additionalProperties": false,
+          "properties": {
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "markdownDescription": "Override the shared scope for the **glossary** only. Each key is overridden separately; an empty object inherits both.\n\nNote that glossary *declarations* are indexed regardless — excluding a file suppresses the `\\gls` uses counted in it, never the entries it defines."
+        },
+        "latex-project-manager.labels.scope": {
+          "type": "object",
+          "default": {},
+          "order": 14,
+          "additionalProperties": false,
+          "properties": {
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "markdownDescription": "Override the shared scope for **labels** only. Each key is overridden separately; an empty object inherits both.\n\nAn excluded file gets no generated labels and no label diagnostics, but its `\\label`s and `\\ref`s are still indexed and still rewritten when a label is renamed."
+        },
+        "latex-project-manager.citations.showOverview": {
+          "type": "boolean",
+          "default": true,
+          "order": 2,
+          "markdownDescription": "Show the **Overview** node with total, used, unused, and citation counts at the top of the Citations view. The Overview is hidden automatically while a search or filter is active."
+        },
+        "latex-project-manager.glossary.showOverview": {
+          "type": "boolean",
+          "default": true,
+          "order": 3,
+          "markdownDescription": "Show the **Overview** node with entry and usage counts at the top of the Glossary view."
+        },
+        "latex-project-manager.glossary.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "order": 4,
+          "markdownDescription": "Report `\\gls` uses whose entry is not declared anywhere in the workspace in the Problems panel."
+        },
+        "latex-project-manager.glossary.detectWrapperCommands": {
+          "type": "boolean",
+          "default": true,
+          "order": 5,
+          "markdownDescription": "Recognise your own macros that wrap a glossary command. A definition such as `\\newcommand{\\acrofirst}[2]{...\\glsentryshort{#1}...}` proves that `\\acrofirst`'s first argument is a glossary key, so `\\acrofirst{psd3}{...}` counts as a use of `psd3`.\n\nDetection reaches one level deep — a macro wrapping another of your macros needs `#latex-project-manager.glossary.extraUsageCommands#`."
+        },
+        "latex-project-manager.glossary.extraUsageCommands": {
+          "type": "array",
+          "default": [],
+          "order": 6,
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\\\?[A-Za-z@]+$",
+                "description": "Command name; the glossary key is its first mandatory argument."
+              },
+              {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "pattern": "^\\\\?[A-Za-z@]+$",
+                    "description": "Command name, with or without its leading backslash."
+                  },
+                  "keyArgument": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 9,
+                    "default": 1,
+                    "description": "Which mandatory argument holds the glossary key, counting from 1."
+                  }
+                }
+              }
+            ]
+          },
+          "markdownDescription": "Additional commands that take a glossary key, on top of the ~90 built in.\n\nUse the short form `\"acrofirst\"` when the key is the first mandatory argument, or `{ \"command\": \"myterm\", \"keyArgument\": 2 }` when it is not:\n\n```json\n[\"acrofirst\", { \"command\": \"myterm\", \"keyArgument\": 2 }]\n```\n\nEntries here override anything auto-detected. Built-in commands cannot be redefined."
+        },
+        "latex-project-manager.labels.mode": {
+          "type": "string",
+          "default": "onType",
+          "enum": [
+            "onType",
+            "onSave",
+            "manual",
+            "off"
+          ],
+          "order": 20,
+          "enumDescriptions": [
+            "Generate and sync labels shortly after you stop typing.",
+            "Generate and sync labels when the file is saved.",
+            "Never write automatically. A status-bar button shows how many label changes are pending in the current file; clicking it lists them and applies them only after you confirm.",
+            "Never generate or sync labels, and show no button. The label commands still work from the Command Palette."
+          ],
+          "markdownDescription": "When label generation and reference syncing run. Use `manual` to review every change before it is written."
+        },
+        "latex-project-manager.labels.autoInsert": {
+          "type": "boolean",
+          "default": true,
+          "order": 21,
+          "markdownDescription": "Insert a `\\label{...}` for a heading or float you have just typed. Only targets on lines you edited are ever labelled automatically; use **Generate and Update Labels in This File** to do a whole document."
+        },
+        "latex-project-manager.labels.syncReferences": {
+          "type": "boolean",
+          "default": true,
+          "order": 22,
+          "markdownDescription": "When a generated label is renamed, rewrite every `\\ref`, `\\cref`, `\\autoref`, `\\pageref` (and friends) that points at it, across the whole workspace, as a single undoable edit. Turn this off to rename only the `\\label` itself; the stale references are then reported in the Problems panel instead."
+        },
+        "latex-project-manager.labels.includeStarred": {
+          "type": "boolean",
+          "default": false,
+          "order": 23,
+          "markdownDescription": "Also generate labels for unnumbered headings (`\\section*{...}`). Off by default because a `\\ref` to an unnumbered heading typesets as `??`."
+        },
+        "latex-project-manager.labels.maxLength": {
+          "type": "number",
+          "default": 60,
+          "minimum": 0,
+          "order": 24,
+          "markdownDescription": "Maximum length of the generated slug, excluding the prefix. Truncation happens on a word boundary. Set to `0` for no limit."
+        },
+        "latex-project-manager.labels.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "order": 25,
+          "markdownDescription": "Report references that no `\\label` resolves, and labels defined more than once, in the Problems panel."
+        },
+        "latex-project-manager.labels.strictness": {
+          "type": "string",
+          "default": "standard",
+          "order": 27,
+          "enum": [
+            "off",
+            "lenient",
+            "standard",
+            "strict"
+          ],
+          "enumDescriptions": [
+            "No naming checks at all.",
+            "Only labels that are broken on their own terms: \\label{}, a bare prefix such as \\label{sec:}, or a name containing whitespace or a LaTeX control character.",
+            "Also: a numbered heading or float should carry a label, and its prefix should match what it labels (a \\section labelled fig:… is reported).",
+            "Also: the name must be the exact slug this extension would generate from the title — the 1:1 rule."
+          ],
+          "markdownDescription": "How strictly `\\label` **names** are checked. Cumulative: each level adds to the one before.\n\nThis is separate from `#latex-project-manager.labels.diagnostics#`, which reports links that are actually *broken*. A project can reasonably want one without the other.\n\nEvery finding comes with a quick fix — rename (updating every reference in one undoable edit), insert, or **Keep as it is**, which marks the label as yours and stops reporting it. `strict` is right for a document started under this extension and punitive for one adopted halfway through, which is why `standard` is the default."
+        },
+        "latex-project-manager.labels.diagnosticSeverity": {
+          "type": "string",
+          "default": "warning",
+          "order": 28,
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "markdownDescription": "Severity for the naming findings from `#latex-project-manager.labels.strictness#`. Link-integrity problems (unresolvable references, duplicate labels) are always warnings, because they are facts about the build rather than a house style."
+        },
+        "latex-project-manager.labels.requireLabelOn": {
+          "type": "array",
+          "default": [
+            "part",
+            "chapter",
+            "section",
+            "subsection",
+            "figure",
+            "wrapfigure",
+            "sidewaysfigure",
+            "table",
+            "longtable",
+            "xltabular",
+            "wraptable",
+            "sidewaystable",
+            "lstlisting",
+            "listing",
+            "algorithm",
+            "algorithm2e"
+          ],
+          "order": 29,
+          "items": {
+            "type": "string",
+            "enum": [
+              "part",
+              "chapter",
+              "section",
+              "subsection",
+              "subsubsection",
+              "paragraph",
+              "subparagraph",
+              "figure",
+              "wrapfigure",
+              "sidewaysfigure",
+              "table",
+              "longtable",
+              "xltabular",
+              "wraptable",
+              "sidewaystable",
+              "lstlisting",
+              "listing",
+              "algorithm",
+              "algorithm2e"
+            ]
+          },
+          "uniqueItems": true,
+          "markdownDescription": "Which constructs must carry a `\\label` once `#latex-project-manager.labels.strictness#` is `standard` or higher.\n\n`\\subsubsection`, `\\paragraph` and `\\subparagraph` are left out by default: they are numbered but almost never referenced, and demanding a label on each buries the findings that matter."
+        },
+        "latex-project-manager.labels.prefixes": {
+          "type": "object",
+          "order": 26,
+          "default": {
+            "part": "part",
+            "chapter": "chap",
+            "section": "sec",
+            "subsection": "subsec",
+            "subsubsection": "subsubsec",
+            "paragraph": "par",
+            "subparagraph": "subpar",
+            "figure": "fig",
+            "wrapfigure": "fig",
+            "sidewaysfigure": "fig",
+            "table": "tab",
+            "longtable": "tab",
+            "xltabular": "tab",
+            "wraptable": "tab",
+            "sidewaystable": "tab",
+            "lstlisting": "lst",
+            "listing": "lst",
+            "algorithm": "alg",
+            "algorithm2e": "alg"
+          },
+          "properties": {
+            "part": {
+              "type": "string"
+            },
+            "chapter": {
+              "type": "string"
+            },
+            "section": {
+              "type": "string"
+            },
+            "subsection": {
+              "type": "string"
+            },
+            "subsubsection": {
+              "type": "string"
+            },
+            "paragraph": {
+              "type": "string"
+            },
+            "subparagraph": {
+              "type": "string"
+            },
+            "figure": {
+              "type": "string"
+            },
+            "wrapfigure": {
+              "type": "string"
+            },
+            "sidewaysfigure": {
+              "type": "string"
+            },
+            "table": {
+              "type": "string"
+            },
+            "longtable": {
+              "type": "string"
+            },
+            "xltabular": {
+              "type": "string"
+            },
+            "wraptable": {
+              "type": "string"
+            },
+            "sidewaystable": {
+              "type": "string"
+            },
+            "lstlisting": {
+              "type": "string"
+            },
+            "listing": {
+              "type": "string"
+            },
+            "algorithm": {
+              "type": "string"
+            },
+            "algorithm2e": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "markdownDescription": "Label prefix per sectioning command and float environment. `\\section{Introduction}` yields `\\label{sec:introduction}`; a figure including `figures/test-architecture.pdf` yields `\\label{fig:test-architecture}`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "bun run package",
+    "compile": "bun run check-types && bun run lint && node esbuild.js",
+    "watch": "npm-run-all -p watch:*",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "package": "bun run check-types && bun run lint && node esbuild.js --production",
+    "clean": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\"",
+    "compile-tests": "bun run clean && tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "bun run compile-tests && bun run compile && bun run lint",
+    "check-types": "bun run check-types:extension && bun run check-types:webview",
+    "check-types:extension": "tsc --noEmit",
+    "check-types:webview": "tsc --noEmit -p media",
+    "lint": "oxlint --type-aware",
+    "lint:fix": "oxlint --type-aware --fix",
+    "format": "prettier --check \"src/**/*.ts\"",
+    "format:fix": "prettier --write \"src/**/*.ts\"",
+    "test": "vscode-test",
+    "vsce:package": "bunx @vscode/vsce package --no-dependencies",
+    "vsce:publish": "bunx @vscode/vsce publish --no-dependencies",
+    "vsce:login": "bunx @vscode/vsce login",
+    "vsce:verify": "bunx @vscode/vsce verify-pat",
+    "ovsx:publish": "bunx ovsx publish --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.125.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "24.x",
+    "oxlint": "^1.78.0",
+    "oxlint-tsgolint": "7.0.2001",
+    "prettier": "^3.9.6",
+    "esbuild": "^0.28.1",
+    "npm-run-all": "^4.1.5",
+    "typescript": "7.0.2",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0"
+  },
+  "overrides": {
+    "diff": "^8.0.4",
+    "serialize-javascript": "^7.0.6"
+  }
+}

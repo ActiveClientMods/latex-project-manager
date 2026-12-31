@@ -1,0 +1,31 @@
+{
+  // Type-checks the webview clients. They are plain `.js` with no build step —
+  // a webview loads them through `<script src>` with a CSP nonce, so there is no
+  // module resolver at runtime — and `checkJs` is what lets them be verified
+  // anyway, against the JSDoc types they name.
+  //
+  // Separate from the root tsconfig because the two run in different worlds: the
+  // extension host is Node with the VS Code API and no DOM, a webview is a
+  // browser with no Node and no `vscode`. Sharing one `lib` would let each side
+  // reference globals the other does not have.
+  "compilerOptions": {
+    "module": "Node16",
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // No ambient `@types` at all: `node` and `mocha` do not exist in a webview,
+    // and pulling them in is how `process` or `setTimeout`'s Node overload
+    // silently becomes available to code that would crash on it.
+    "types": [],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitOverride": true,
+    "noUncheckedIndexedAccess": false,
+    "skipLibCheck": true
+  },
+  // `../src/**` is deliberately absent: the wire-protocol types are pulled in on
+  // demand by the JSDoc `import(...)` references, so only the modules the
+  // webviews actually name are dragged into this program.
+  "include": ["*.js", "webview.d.ts"]
+}
